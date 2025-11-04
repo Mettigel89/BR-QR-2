@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>BR-START-QR</title>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="stylesheet" href="style.css"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="apple-touch-icon" href="assets/icon-192.png"/>
+</head>
+<body>
+<header class="header">
+  <div class="brand">
+    <img src="assets/icon-192.png" alt="icon"/>
+    <div>
+      <b>BR‑START‑QR</b><br/>
+      <small class="mono">Offline | PWA | QR‑Kompatibel</small>
+    </div>
+  </div>
+  <nav class="tabs no-print">
+    <div class="tab active" data-tab="scan">Scan</div>
+    <div class="tab" data-tab="fahrzeuge">Fahrzeuge</div>
+    <div class="tab" data-tab="karte">Typenzählung & Stärke</div>
+    <div class="tab" data-tab="auftrag">Auftrag (Print‑PDF)</div>
+    <div class="tab" data-tab="evis">E‑Visitenkarten</div>
+    <div class="tab" data-tab="settings">Einstellungen</div>
+  </nav>
+</header>
+
+<main class="container">
+  <section id="scan" class="card">
+    <h2>QR erfassen</h2>
+    <div class="grid">
+      <div>
+        <div class="row">
+          <button class="primary" id="btnStartCam">Kamera starten</button>
+          <button class="ghost" id="btnStopCam">Stop</button>
+          <button id="btnPaste">Aus Zwischenablage einfügen</button>
+        </div>
+        <div style="margin-top:12px">
+          <video id="cam" style="width:100%;max-height:44vh;border-radius:12px;border:1px solid #243249" muted playsinline></video>
+          <canvas id="frame" style="display:none"></canvas>
+        </div>
+        <p><small>Hinweis: Moderne Browser unterstützen <b>BarcodeDetector</b> (QR) ohne Bibliotheken. Fallback: manuelle Eingabe.</small></p>
+      </div>
+      <div>
+        <label>Manuelle Eingabe (komplette QR-Zeile / E‑Visitenkarte)</label>
+        <textarea id="qrInput" rows="6" placeholder="Funkrufname|ORG|Führung|Typ|Sonderbeladung|liegend|Tragestuhl|sitzend|..."></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="btnParse">Übernehmen</button>
+          <button id="btnClear">Feld leeren</button>
+        </div>
+        <div id="parsePreview" class="code" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="fahrzeuge" class="card" style="display:none">
+    <div class="row" style="justify-content:space-between">
+      <h2>Registrierte Fahrzeuge</h2>
+      <div class="row">
+        <input id="filter" placeholder="Suche Funkrufname / Typ / Bemerkung"/>
+        <button id="exportJson">Export JSON</button>
+        <input type="file" id="importJson" class="no-print"/>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div>Gesamt</div><b id="kpiGesamt">0</b></div>
+      <div class="kpi"><div>Führungsfahrzeuge</div><b id="kpiFue">0</b></div>
+      <div class="kpi"><div>Trageführend</div><b id="kpiTrage">0</b></div>
+      <div class="kpi"><div>Logistik / GW</div><b id="kpiLog">0</b></div>
+    </div>
+
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>Funkrufname</th>
+          <th>Typ</th>
+          <th>Org</th>
+          <th>Kapazität</th>
+          <th>Stärke 0/0/0/0 (0)</th>
+          <th>Status</th>
+          <th>Bemerkung</th>
+          <th class="no-print">Aktion</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="karte" class="card" style="display:none">
+    <h2>Typenzählung & Stärke</h2>
+    <div class="grid">
+      <div class="kpi"><div>0/0/0/0 (0)</div><b id="kpiStaerke">0/0/0/0 (0)</b></div>
+      <div class="kpi"><div>Typenzählung</div><div id="typeCount"></div></div>
+      <div class="kpi"><div>Timer Lagemeldung</div><b id="kpiTimer">--:--</b><br><small>Nächste Lagemeldung alle 15 min</small><br>
+        <div class="row"><button id="btnResetTimer">Timer zurücksetzen</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="auftrag" class="card" style="display:none">
+    <h2>Ausfahr‑Auftrag (druckbar)</h2>
+    <div class="grid">
+      <div>
+        <label>Fahrzeug</label>
+        <select id="orderVehicle"></select>
+      </div>
+      <div>
+        <label>Auftrag / Ziel</label>
+        <input id="orderText" placeholder="z. B. Abtransport Patient -> KH Leonberg"/>
+      </div>
+      <div>
+        <label>Bemerkung</label>
+        <input id="orderNote" placeholder="z. B. Rückkehr melden, Funkgruppe RD 401"/>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnPrint" class="primary">Druckansicht öffnen</button>
+    </div>
+    <div id="orderSheet" class="print-sheet" style="margin-top:12px">
+      <h2>Ausfahr‑Auftrag</h2>
+      <div id="orderPreview"></div>
+      <hr/>
+      <small>Erstellt mit BR‑START‑QR • © René Schneider – DRK Weissach‑Flacht e.V.</small>
+    </div>
+  </section>
+
+  <section id="evis" class="card" style="display:none">
+    <h2>E‑Visitenkarten Generator</h2>
+    <div class="grid">
+      <div>
+        <label>Funkrufname</label>
+        <input id="evFunk" placeholder="z. B. RK BB 2/83‑1"/>
+      </div>
+      <div>
+        <label>Org-Kürzel</label>
+        <input id="evOrg" placeholder="z. B. RD"/>
+      </div>
+      <div>
+        <label>Führung (ja/nein)</label>
+        <select id="evFue"><option value="nein">nein</option><option value="ja">ja</option></select>
+      </div>
+      <div>
+        <label>Typ (Zahl, z. B. 83)</label>
+        <input id="evTyp" placeholder="83"/>
+      </div>
+      <div>
+        <label>Kapazität Liegend/Tragestuhl/Sitzend</label>
+        <div class="row">
+          <input id="evL" type="number" min="0" style="width:90px" placeholder="L"/>
+          <input id="evT" type="number" min="0" style="width:90px" placeholder="T"/>
+          <input id="evS" type="number" min="0" style="width:90px" placeholder="S"/>
+        </div>
+      </div>
+      <div>
+        <label>Kontakt (Tel)</label>
+        <input id="evTel" placeholder="+49 ..."/>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="btnMakeEV" class="primary">QR erzeugen</button>
+      <button id="btnPrintEV">Drucken</button>
+    </div>
+    <div id="evOut" class="row" style="margin-top:10px;flex-wrap:wrap;gap:20px"></div>
+  </section>
+
+  <section id="settings" class="card" style="display:none">
+    <h2>Einstellungen</h2>
+    <div class="grid">
+      <div>
+        <label>Akustischer Alarm bei Lagemeldung</label>
+        <select id="optAlarm"><option value="an">an</option><option value="aus">aus</option></select>
+      </div>
+      <div>
+        <label>2 Minuten Vorwarnung</label>
+        <select id="optPre"><option value="an">an</option><option value="aus">aus</option></select>
+      </div>
+      <div>
+        <label>Stärkeformat</label>
+        <select id="optStaerke"><option value="F/S/T/Sonst">F/S/T/Sonst</option><option value="0/0/0/0">0/0/0/0</option></select>
+      </div>
+    </div>
+    <p><small>Installiere als App (PWA): Seite über <b>https</b> öffnen → „Zum Home‑Bildschirm“ (iOS) bzw. „Installieren“ (Android/Chrome). Kamera erfordert https oder localhost.</small></p>
+  </section>
+</main>
+
+<div class="footer">© 2025 René Schneider – DRK Weissach‑Flacht e.V. • Kompatibel mit START‑QR‑Syntax • Offline nach erstem Laden</div>
+
+<div id="alertModal" class="modal" role="dialog" aria-modal="true">
+  <div class="panel">
+    <h3>Lagemeldung geben</h3>
+    <p>Bitte umgehend Lagemeldung absetzen. Der Alarmton stoppt nach Bestätigung.</p>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button id="btnAck" class="primary">Bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<audio id="beep" preload="auto">
+  <source src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYAZGF0YQAAAAA=" type="audio/wav"/>
+</audio>
+
+<script src="lib.js"></script>
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-worker.js');}
+</script>
+</body>
+</html>
